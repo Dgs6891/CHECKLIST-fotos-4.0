@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checklist Operacional Completo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7fa;
+        }
+        .app-container {
+            max-width: 450px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background-color: #ffffff;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        .page-content {
+            flex-grow: 1;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+        .status-button {
+            transition: all 0.15s ease;
+        }
+        .status-button:hover {
+            opacity: 0.85;
+        }
+        .status-green { background-color: #22c55e; color: white; }
+        .status-yellow { background-color: #f59e0b; color: white; }
+        .status-red { background-color: #ef4444; color: white; }
+        .status-gray { background-color: #9ca3af; color: white; }
+
+        .checklist-item-card {
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+        }
+
+        .file-input-hidden {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 20; 
+        }
+        
+        .image-thumbnail {
+            position: relative;
+            display: inline-block;
+            margin: 5px;
+        }
+        .image-thumbnail img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover; /* Garante que a imagem preencha o quadrado sem distorcer o container */
+            border-radius: 8px;
+            border: 2px solid #e5e7eb;
+            cursor: pointer; 
+        }
+        .image-actions {
+            position: absolute;
+            top: 0;
+            right: 0;
+            display: flex;
+            gap: 2px;
+        }
+        
+        .recording-indicator {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .signature-pad {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            background: #f9fafb;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        
+        .textarea-with-voice {
+            position: relative;
+        }
+        .voice-btn {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            padding: 6px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .photo-slot {
+            position: relative;
+            background: #f8fafc;
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .photo-slot:hover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+        .photo-slot img {
+            border-radius: 8px;
+        }
+
+        .permission-modal {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 320px;
+            text-align: center;
+        }
+
+        .clear-text-btn {
+            position: absolute;
+            bottom: 8px;
+            right: 40px;
+            padding: 6px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+
+        <header class="bg-blue-600 text-white p-4 flex items-center justify-between shadow-lg sticky top-0 z-10">
+            <button onclick="showPage('list');" class="p-1 rounded-full hover:bg-blue-700">
+                <i data-lucide="list" class="w-6 h-6"></i>
+            </button>
+            <div class="text-center">
+                <span class="text-sm font-light" id="current-os-number">OS0090000064</span>
+                <h1 class="text-xl font-bold">Checklist</h1>
+            </div>
+            <button onclick="generatePDF()" class="p-1 rounded-full hover:bg-blue-700">
+                <i data-lucide="share" class="w-6 h-6"></i>
+            </button>
+        </header>
+
+        <nav class="flex text-sm font-semibold border-b border-gray-200 bg-white sticky top-[68px] z-5 overflow-x-auto">
+            <button id="tabInfo" onclick="showPage('info')" class="flex-1 py-3 text-center transition-colors border-b-2 border-transparent text-gray-500 hover:text-blue-600 min-w-max px-2">Informações</button>
+            <button id="tabVisual" onclick="showPage('visual')" class="flex-1 py-3 text-center transition-colors border-b-2 border-transparent text-gray-500 hover:text-blue-600 min-w-max px-2">Fotos</button>
+            <button id="tabChecklist" onclick="showPage('checklist')" class="flex-1 py-3 text-center transition-colors border-b-2 border-blue-600 text-blue-600 min-w-max px-2">Checklist</button>
+            <button id="tabSignature" onclick="showPage('signature')" class="flex-1 py-3 text-center transition-colors border-b-2 border-transparent text-gray-500 hover:text-blue-600 min-w-max px-2">Assinatura</button>
+            <button id="tabObs" onclick="showPage('obs')" class="flex-1 py-3 text-center transition-colors border-b-2 border-transparent text-gray-500 hover:text-blue-600 min-w-max px-2">Conclusão</button>
+        </nav>
+
+        <main id="appContent" class="page-content">
+
+            <div id="page_info" class="page hidden">
+                <h2 class="text-lg font-bold mb-4 text-gray-700">Dados da Inspeção</h2>
+                
+                <div class="bg-gray-50 p-4 rounded-xl mb-4">
+                    <h3 class="font-bold text-gray-800 mb-2">Oficina</h3>
+                    <input type="text" id="workshop-name" placeholder="Nome da Oficina" class="w-full p-2 mb-2 border border-gray-300 rounded-lg">
+                    <input type="text" id="workshop-address" placeholder="Endereço" class="w-full p-2 mb-2 border border-gray-300 rounded-lg">
+                    <input type="tel" id="workshop-phone" placeholder="Telefone" class="w-full p-2 border border-gray-300 rounded-lg">
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-xl mb-4">
+                    <h3 class="font-bold text-gray-800 mb-2">Cliente</h3>
+                    <input type="text" id="client-name" placeholder="Nome do Cliente" class="w-full p-2 mb-2 border border-gray-300 rounded-lg">
+                    <input type="tel" id="client-phone" placeholder="Telefone" class="w-full p-2 mb-2 border border-gray-300 rounded-lg">
+                    <input type="email" id="client-email" placeholder="E-mail" class="w-full p-2 border border-gray-300 rounded-lg">
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-xl mb-4">
+                    <h3 class="font-bold text-gray-800 mb-2">Veículo</h3>
+                    <input type="text" id="vehicle-plate" placeholder="Placa" class="w-full p-2 mb-2 border border-gray-300 rounded-lg">
+                    <input type="text" id="vehicle-model" placeholder="Modelo" class="w-full p-2 mb-2 border border-gray-300 rounded-lg">
+                    <input type="text" id="vehicle-year" placeholder="Ano" class="w-full p-2 mb-2 border border-gray-300 rounded-lg">
+                    <input type="text" id="vehicle-color" placeholder="Cor" class="w-full p-2 border border-gray-300 rounded-lg">
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-xl">
+                    <h3 class="font-bold text-gray-800 mb-2">Profissionais</h3>
+                    <input type="text" id="mechanic-name" placeholder="Nome do Mecânico" class="w-full p-2 mb-2 border border-gray-300 rounded-lg">
+                    <input type="text" id="consultant-name" placeholder="Nome do Consultor" class="w-full p-2 border border-gray-300 rounded-lg">
+                </div>
+                
+                <button onclick="saveInfoData()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg mt-4 shadow-md hover:bg-blue-700 transition-colors">
+                    Salvar Informações
+                </button>
+            </div>
+
+            <div id="page_checklist" class="page">
+                <h2 class="text-lg font-bold mb-4 text-gray-700">Checklist Personalizado</h2>
+                <div id="checklist-container" class="space-y-3">
+                    </div>
+            </div>
+
+            <div id="page_visual" class="page hidden">
+                <h2 class="text-lg font-bold mb-4 text-gray-700">Fotos Ilimitadas</h2>
+                <p class="text-sm text-gray-500 mb-6">Capture imagens da galeria ou use a câmera</p>
+                <div id="photos-container" class="grid grid-cols-2 gap-4">
+                    </div>
+            </div>
+
+            <div id="page_signature" class="page hidden">
+                <h2 class="text-lg font-bold mb-4 text-gray-700">Assinaturas</h2>
+                
+                <div class="bg-gray-50 p-4 rounded-xl mb-4">
+                    <h3 class="font-bold text-gray-800 mb-2">Assinatura do Mecânico</h3>
+                    <div class="signature-pad-container mb-4">
+                        <canvas id="mechanicSignaturePad" width="400" height="200" class="signature-pad w-full"></canvas>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="clearSignature('mechanic')" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                            Limpar
+                        </button>
+                        <button onclick="saveSignature('mechanic')" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            Salvar
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-xl">
+                    <h3 class="font-bold text-gray-800 mb-2">Assinatura do Consultor/Responsável</h3>
+                    <div class="signature-pad-container mb-4">
+                        <canvas id="consultantSignaturePad" width="400" height="200" class="signature-pad w-full"></canvas>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="clearSignature('consultant')" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                            Limpar
+                        </button>
+                        <button onclick="saveSignature('consultant')" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            Salvar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page_obs" class="page hidden">
+                <h2 class="text-lg font-bold mb-4 text-gray-700">Observações e Conclusão</h2>
+                
+                <div class="textarea-with-voice mb-4">
+                    <textarea id="final-observations" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition" rows="8" placeholder="Digite as observações finais sobre a inspeção..."></textarea>
+                    <button id="final-voice-btn" onclick="toggleSpeechRecognition('final-observations')" class="voice-btn">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="clearFinalObservations()" class="clear-text-btn" title="Limpar texto">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                
+                <button onclick="saveChecklist()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg mt-4 shadow-md hover:bg-blue-700 transition-colors">
+                    Salvar Checklist
+                </button>
+            </div>
+            
+            <div id="page_list" class="page hidden">
+                <h2 class="text-lg font-bold mb-4 text-gray-700">Checklists Salvos</h2>
+                
+                <div class="mb-4">
+                    <input type="text" id="search-plate" placeholder="Filtrar por placa" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition" onkeyup="filterChecklists()">
+                </div>
+                
+                <div id="checklists-list" class="space-y-3">
+                    </div>
+            </div>
+
+        </main>
+
+        <div id="messageModal" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center p-4 z-50">
+            <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full">
+                <h3 id="modalTitle" class="text-xl font-bold mb-3 text-gray-800"></h3>
+                <p id="modalMessage" class="text-gray-600 mb-4"></p>
+                <button onclick="closeModal()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                    OK
+                </button>
+            </div>
+        </div>
+        
+        <div id="imageModal" class="fixed inset-0 bg-gray-900 bg-opacity-90 hidden flex items-center justify-center p-4 z-50">
+            <div class="bg-white p-4 rounded-xl shadow-2xl max-w-md w-full">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Imagens do Item</h3>
+                    <button onclick="closeImageModal()" class="text-gray-500 hover:text-gray-700">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+                <div id="image-modal-content" class="max-h-96 overflow-y-auto">
+                    </div>
+            </div>
+        </div>
+
+        <div id="permissionModal" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center p-4 z-50">
+            <div class="permission-modal">
+                <div class="mb-4">
+                    <i data-lucide="mic" class="w-12 h-12 text-blue-600 mx-auto mb-3"></i>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Permissão de Microfone</h3>
+                    <p class="text-gray-600 text-sm">Para usar o reconhecimento de voz, precisamos da sua permissão para acessar o microfone.</p>
+                </div>
+                <div class="flex space-x-3">
+                    <button onclick="closePermissionModal()" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                        Cancelar
+                    </button>
+                    <button onclick="requestMicrophonePermission()" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        Permitir
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Variáveis globais
+        let currentData = {
+            id: generateId(),
+            info: {
+                workshop: {},
+                client: {},
+                vehicle: {},
+                professionals: {}
+            },
+            checklist: {},
+            photos: {},
+            signatures: {
+                mechanic: null,
+                consultant: null
+            },
+            finalObservations: "",
+            createdAt: new Date().toISOString()
+        };
+        
+        let allChecklists = [];
+        let recognition = null;
+        let isRecording = false;
+        let currentSpeechTextarea = null;
+        let microphonePermissionRequested = false;
+
+        const CHECKLIST_STRUCTURE = [
+            { id: 'pneuDD', title: 'Pneu Dianteiro Direito', group: 'Pneus', priority: 1 },
+            { id: 'pneuDE', title: 'Pneu Dianteiro Esquerdo', group: 'Pneus', priority: 1 },
+            { id: 'pneuTD', title: 'Pneu Traseiro Direito', group: 'Pneus', priority: 1 },
+            { id: 'pneuTE', title: 'Pneu Traseiro Esquerdo', group: 'Pneus', priority: 1 },
+            { id: 'estepe', title: 'Estepe', group: 'Pneus', priority: 2 },
+            { id: 'pastilhasD', title: 'Pastilhas Dianteiras', group: 'Freios', priority: 1 },
+            { id: 'oleoMotor', title: 'Óleo do Motor', group: 'Motor', priority: 1 },
+        ];
+
+        const PHOTO_SLOTS = [
+            { id: 'mainPhoto', title: 'Foto Principal' },
+            { id: 'front', title: 'Frente' },
+            { id: 'rear', title: 'Traseira' },
+            { id: 'rightSide', title: 'Lateral Direita' },
+            { id: 'leftSide', title: 'Lateral Esquerda' },
+        ];
+        
+        // --- FUNÇÕES DE UTILIDADE ---
+
+        function generateId() {
+            return 'CL_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function showModal(title, message) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('messageModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('messageModal').classList.add('hidden');
+        }
+
+        function showPermissionModal() {
+            document.getElementById('permissionModal').classList.remove('hidden');
+        }
+
+        function closePermissionModal() {
+            document.getElementById('permissionModal').classList.add('hidden');
+        }
+        
+        function showImageModal(itemId) {
+            const item = CHECKLIST_STRUCTURE.find(i => i.id === itemId);
+            const images = currentData.checklist[itemId]?.images || [];
+            
+            let modalContent = `<h4 class="font-bold mb-2">${item.title}</h4>`;
+            
+            if (images.length === 0) {
+                modalContent += '<p class="text-gray-500">Nenhuma imagem adicionada.</p>';
+            } else {
+                modalContent += '<div class="grid grid-cols-3 gap-2">';
+                images.forEach((img, index) => {
+                    modalContent += `
+                        <div class="image-thumbnail">
+                            <img src="${img}" alt="Imagem ${index+1}">
+                            <div class="image-actions">
+                                <button onclick="deleteImage('${itemId}', ${index})" class="bg-red-600 text-white rounded-full p-1">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                modalContent += '</div>';
+            }
+            
+            modalContent += `
+                <div class="mt-4 relative">
+                    <!-- O input file deve ter o ID único para que o clique no botão funcione -->
+                    <input type="file" accept="image/*" capture="camera" id="addImageInput_${itemId}" class="file-input-hidden" onchange="addImageToItem('${itemId}', event)">
+                    <button onclick="document.getElementById('addImageInput_${itemId}').click()" class="w-full bg-blue-600 text-white py-2 rounded-lg flex items-center justify-center relative z-0">
+                        <i data-lucide="camera" class="w-4 h-4 mr-2"></i> Adicionar Imagem (Câmera)
+                    </button>
+                </div>
+            `;
+            
+            document.getElementById('image-modal-content').innerHTML = modalContent;
+            document.getElementById('imageModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        
+        function closeImageModal() {
+            document.getElementById('imageModal').classList.add('hidden');
+        }
+        
+        function addImageToItem(itemId, event) {
+            const file = event.target.files[0];
+            if (file) {
+                // Salva o estado atual ANTES de iniciar a leitura do arquivo, para tentar evitar perda.
+                saveData(); 
+                
+                if (file.size > 5 * 1024 * 1024) {
+                    showModal("Erro de Arquivo", "A imagem deve ter no máximo 5MB.");
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    if (!currentData.checklist[itemId]) {
+                        currentData.checklist[itemId] = { status: null, comment: '', images: [] };
+                    }
+                    if (!currentData.checklist[itemId].images) {
+                        currentData.checklist[itemId].images = [];
+                    }
+                    currentData.checklist[itemId].images.push(e.target.result);
+                    saveData(); // Salva novamente após adicionar a imagem
+                    // Atualiza o modal e o checklist para exibir a nova imagem
+                    showImageModal(itemId);
+                    renderChecklist(); 
+                    showModal("Sucesso", "Imagem adicionada com sucesso!");
+                };
+                reader.onerror = function(e) {
+                    console.error("Erro ao ler arquivo:", e);
+                    showModal("Erro", "Falha ao carregar a imagem.");
+                }
+                reader.readAsDataURL(file);
+            }
+            // Limpa o input file para permitir selecionar o mesmo arquivo novamente
+            event.target.value = '';
+        }
+        
+        function deleteImage(itemId, imageIndex) {
+            if (currentData.checklist[itemId] && currentData.checklist[itemId].images) {
+                currentData.checklist[itemId].images.splice(imageIndex, 1);
+                saveData();
+                showImageModal(itemId);
+                renderChecklist(); // Atualiza a contagem e miniaturas no checklist
+                showModal("Removido", "Imagem removida com sucesso!");
+            }
+        }
+
+        function saveData() {
+            try {
+                // Atualiza observações finais antes de salvar, se a página estiver visível
+                if (document.getElementById('page_obs') && !document.getElementById('page_obs').classList.contains('hidden')) {
+                    currentData.finalObservations = document.getElementById('final-observations').value;
+                }
+
+                localStorage.setItem('currentInspectionData', JSON.stringify(currentData));
+            } catch (error) {
+                console.error("Erro ao salvar no localStorage:", error);
+                // Não mostra modal, pois isso pode ocorrer em background e ser irritante.
+            }
+        }
+
+        function loadData() {
+            try {
+                const storedData = localStorage.getItem('currentInspectionData');
+                if (storedData) {
+                    currentData = JSON.parse(storedData);
+                    // Garante que a estrutura esteja completa para evitar erros de leitura
+                    currentData.info = currentData.info || {};
+                    currentData.info.workshop = currentData.info.workshop || {};
+                    currentData.info.client = currentData.info.client || {};
+                    currentData.info.vehicle = currentData.info.vehicle || {};
+                    currentData.info.professionals = currentData.info.professionals || {};
+                    currentData.checklist = currentData.checklist || {};
+                    currentData.photos = currentData.photos || {};
+                    currentData.signatures = currentData.signatures || { mechanic: null, consultant: null };
+                    currentData.finalObservations = currentData.finalObservations || "";
+
+                    // Atualiza o número da OS/ID se houver um carregado
+                    document.getElementById('current-os-number').textContent = currentData.id.replace('CL_', 'OS');
+
+                } else {
+                    // Se não houver dados, garante um ID novo
+                     document.getElementById('current-os-number').textContent = currentData.id.replace('CL_', 'OS');
+                }
+                
+                const storedChecklists = localStorage.getItem('savedChecklists');
+                if (storedChecklists) {
+                    allChecklists = JSON.parse(storedChecklists);
+                }
+            } catch (error) {
+                console.error("Erro ao carregar do localStorage:", error);
+            }
+        }
+        
+        function saveInfoData() {
+            // ... (restante da função saveInfoData igual)
+            currentData.info.workshop = {
+                name: document.getElementById('workshop-name').value,
+                address: document.getElementById('workshop-address').value,
+                phone: document.getElementById('workshop-phone').value
+            };
+            
+            currentData.info.client = {
+                name: document.getElementById('client-name').value,
+                phone: document.getElementById('client-phone').value,
+                email: document.getElementById('client-email').value
+            };
+            
+            currentData.info.vehicle = {
+                plate: document.getElementById('vehicle-plate').value,
+                model: document.getElementById('vehicle-model').value,
+                year: document.getElementById('vehicle-year').value,
+                color: document.getElementById('vehicle-color').value
+            };
+            
+            currentData.info.professionals = {
+                mechanic: document.getElementById('mechanic-name').value,
+                consultant: document.getElementById('consultant-name').value
+            };
+            
+            saveData();
+            showModal("Informações Salvas", "Os dados foram salvos com sucesso!");
+        }
+        
+        function loadInfoData() {
+            // ... (restante da função loadInfoData igual)
+            if (currentData.info.workshop) {
+                document.getElementById('workshop-name').value = currentData.info.workshop.name || '';
+                document.getElementById('workshop-address').value = currentData.info.workshop.address || '';
+                document.getElementById('workshop-phone').value = currentData.info.workshop.phone || '';
+            }
+            
+            if (currentData.info.client) {
+                document.getElementById('client-name').value = currentData.info.client.name || '';
+                document.getElementById('client-phone').value = currentData.info.client.phone || '';
+                document.getElementById('client-email').value = currentData.info.client.email || '';
+            }
+            
+            if (currentData.info.vehicle) {
+                document.getElementById('vehicle-plate').value = currentData.info.vehicle.plate || '';
+                document.getElementById('vehicle-model').value = currentData.info.vehicle.model || '';
+                document.getElementById('vehicle-year').value = currentData.info.vehicle.year || '';
+                document.getElementById('vehicle-color').value = currentData.info.vehicle.color || '';
+            }
+            
+            if (currentData.info.professionals) {
+                document.getElementById('mechanic-name').value = currentData.info.professionals.mechanic || '';
+                document.getElementById('consultant-name').value = currentData.info.professionals.consultant || '';
+            }
+        }
+
+        // --- NAVEGAÇÃO E RENDERIZAÇÃO ---
+
+        function showPage(pageId) {
+            // Garante que o estado das observações seja salvo antes de sair da página
+            if (document.getElementById('page_obs') && !document.getElementById('page_obs').classList.contains('hidden')) {
+                currentData.finalObservations = document.getElementById('final-observations').value;
+                saveData();
+            }
+
+            document.querySelectorAll('.page').forEach(page => page.classList.add('hidden'));
+            document.querySelectorAll('nav button').forEach(button => {
+                button.classList.remove('border-blue-600', 'text-blue-600');
+                button.classList.add('border-transparent', 'text-gray-500');
+            });
+
+            const targetPage = document.getElementById(`page_${pageId}`);
+            if (targetPage) {
+                targetPage.classList.remove('hidden');
+                const targetTab = document.getElementById(`tab${pageId.charAt(0).toUpperCase() + pageId.slice(1)}`);
+                if (targetTab) {
+                    targetTab.classList.add('border-blue-600', 'text-blue-600');
+                    targetTab.classList.remove('border-transparent', 'text-gray-500');
+                }
+                
+                if (pageId === 'info') loadInfoData();
+                if (pageId === 'checklist') renderChecklist();
+                if (pageId === 'visual') renderPhotos();
+                if (pageId === 'signature') initSignaturePads();
+                if (pageId === 'obs') {
+                    // Carrega o estado das observações ao entrar na página
+                    document.getElementById('final-observations').value = currentData.finalObservations || "";
+                }
+                if (pageId === 'list') renderChecklistsList();
+            }
+        }
+
+        function renderChecklist() {
+            // ... (restante da função renderChecklist igual)
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = '';
+            let currentGroup = '';
+
+            CHECKLIST_STRUCTURE.forEach(item => {
+                if (!currentData.checklist[item.id]) {
+                    currentData.checklist[item.id] = { status: null, comment: '', images: [] };
+                }
+                const data = currentData.checklist[item.id];
+
+                if (item.group && item.group !== currentGroup) {
+                    container.innerHTML += `<h3 class="text-lg font-semibold mt-4 mb-2 text-blue-700">${item.group}</h3>`;
+                    currentGroup = item.group;
+                }
+
+                const statusClasses = {
+                    'Conforme': 'status-green',
+                    'Atenção': 'status-yellow',
+                    'Não-Conf': 'status-red',
+                    'N.A.': 'status-gray'
+                };
+
+                const buttonsHTML = ['Conforme', 'Atenção', 'Não-Conf', 'N.A.'].map(status => {
+                    const isActive = data.status === status;
+                    const baseClass = statusClasses[status];
+                    const activeClass = isActive ? '' : 'opacity-50 hover:opacity-100';
+                    const textClass = status === 'N.A.' ? 'text-xs' : 'text-sm';
+
+                    return `
+                        <button onclick="updateChecklistItem('${item.id}', '${status}')"
+                                class="flex-1 ${baseClass} status-button py-2 rounded-lg font-medium ${activeClass} ${textClass}">
+                            ${status}
+                        </button>
+                    `;
+                }).join('');
+
+                const imageCount = data.images ? data.images.length : 0;
+                const imageBadge = imageCount > 0 ? 
+                    `<span class="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-1 rounded-full">${imageCount} imagem(ns)</span>` : 
+                    '';
+
+                // Mostrar miniaturas das imagens
+                let imagesHTML = '';
+                if (data.images && data.images.length > 0) {
+                    imagesHTML = '<div class="flex flex-wrap gap-2 mt-2">';
+                    // Limita a 3 miniaturas para não poluir o checklist
+                    data.images.slice(0, 3).forEach((img, index) => {
+                        imagesHTML += `
+                            <div class="image-thumbnail">
+                                <img src="${img}" alt="Imagem ${index+1}" onclick="showImageModal('${item.id}')">
+                            </div>
+                        `;
+                    });
+                    if (data.images.length > 3) {
+                         imagesHTML += `<span class="text-xs text-gray-500 self-end mb-2">+${data.images.length - 3}</span>`;
+                    }
+                    imagesHTML += '</div>';
+                }
+
+                container.innerHTML += `
+                    <div class="checklist-item-card bg-gray-50 p-3 rounded-xl">
+                        <div class="flex justify-between items-center mb-2">
+                            <p class="font-bold text-gray-800">${item.title}</p>
+                            ${imageBadge}
+                        </div>
+                        <div class="flex space-x-2 mb-3">
+                            ${buttonsHTML}
+                        </div>
+                        
+                        <div class="textarea-with-voice mb-2">
+                            <textarea oninput="updateChecklistItemComment('${item.id}', this.value)"
+                                      placeholder="Observação (opcional)"
+                                      class="w-full p-2 text-sm border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition pr-10">${data.comment}</textarea>
+                            <button id="voice-btn-${item.id}" onclick="toggleSpeechRecognition('${item.id}')" class="voice-btn">
+                                <i data-lucide="mic" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+                        
+                        ${imagesHTML}
+                        
+                        <button onclick="showImageModal('${item.id}')" class="w-full bg-gray-200 text-gray-800 py-2 rounded-lg flex items-center justify-center mt-2 hover:bg-gray-300 transition-colors">
+                            <i data-lucide="camera" class="w-4 h-4 mr-2"></i> Gerenciar Imagens
+                        </button>
+                    </div>
+                `;
+            });
+
+            lucide.createIcons();
+        }
+
+        function renderPhotos() {
+            // ... (restante da função renderPhotos igual)
+            const container = document.getElementById('photos-container');
+            container.innerHTML = '';
+
+            PHOTO_SLOTS.forEach(slot => {
+                if (!currentData.photos[slot.id]) {
+                    currentData.photos[slot.id] = null;
+                }
+                const photoUrl = currentData.photos[slot.id];
+                const isMain = slot.id === 'mainPhoto';
+
+                const cardClass = isMain ? 'col-span-2' : 'col-span-1';
+                const heightClass = isMain ? 'h-48' : 'h-32';
+
+                container.innerHTML += `
+                    <div class="${cardClass} photo-slot ${heightClass}">
+                        <input type="file" accept="image/*" capture="camera" class="file-input-hidden" id="fileInput_${slot.id}" onchange="handlePhotoUpload('${slot.id}', event)">
+                        
+                        ${photoUrl ? `
+                            <img src="${photoUrl}" alt="${slot.title}" class="w-full h-full object-cover rounded-lg">
+                            <div class="absolute top-2 left-2 z-10 text-xs font-semibold px-2 py-1 rounded-full bg-black bg-opacity-50 text-white">${slot.title}</div>
+                            <div class="absolute top-2 right-2 z-10">
+                                <button onclick="removePhoto('${slot.id}')" class="bg-red-600 text-white rounded-full p-1">
+                                    <i data-lucide="x" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        ` : `
+                            <div class="text-center p-4">
+                                <i data-lucide="camera" class="w-8 h-8 text-gray-400 mb-2"></i>
+                                <p class="text-sm font-medium text-gray-600">${slot.title}</p>
+                                <p class="text-xs text-gray-500">Toque para adicionar</p>
+                            </div>
+                        `}
+                    </div>
+                `;
+            });
+
+            lucide.createIcons();
+        }
+        
+        function initSignaturePads() {
+            // ... (Função initSignaturePads igual, mas o loadSignature garante o carregamento)
+            const mechanicCanvas = document.getElementById('mechanicSignaturePad');
+            const consultantCanvas = document.getElementById('consultantSignaturePad');
+            
+            // Redesenha a assinatura do mecânico se já existir
+            if (currentData.signatures.mechanic) {
+                loadSignature('mechanic');
+            } else {
+                // Se não existir, limpa o canvas
+                 mechanicCanvas.getContext('2d').clearRect(0, 0, mechanicCanvas.width, mechanicCanvas.height);
+            }
+            
+            // Redesenha a assinatura do consultor se já existir
+            if (currentData.signatures.consultant) {
+                loadSignature('consultant');
+            } else {
+                 // Se não existir, limpa o canvas
+                 consultantCanvas.getContext('2d').clearRect(0, 0, consultantCanvas.width, consultantCanvas.height);
+            }
+
+            // Configuração simples para desenho
+            [mechanicCanvas, consultantCanvas].forEach(canvas => {
+                const ctx = canvas.getContext('2d');
+                ctx.strokeStyle = '#1e40af';
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                
+                let drawing = false;
+                let lastX = 0;
+                let lastY = 0;
+                
+                function startDrawing(e) {
+                    drawing = true;
+                    const rect = canvas.getBoundingClientRect();
+                    
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                    lastX = clientX - rect.left;
+                    lastY = clientY - rect.top;
+                }
+                
+                function draw(e) {
+                    if (!drawing) return;
+                    
+                    const rect = canvas.getBoundingClientRect();
+                    
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    
+                    const x = clientX - rect.left;
+                    const y = clientY - rect.top;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(lastX, lastY);
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                    
+                    lastX = x;
+                    lastY = y;
+                }
+                
+                function stopDrawing() {
+                    drawing = false;
+                }
+                
+                // Eventos mouse
+                canvas.addEventListener('mousedown', startDrawing);
+                canvas.addEventListener('mousemove', draw);
+                canvas.addEventListener('mouseup', stopDrawing);
+                canvas.addEventListener('mouseout', stopDrawing);
+                
+                // Eventos touch
+                canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    startDrawing(e);
+                }, { passive: false });
+                
+                canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    draw(e);
+                }, { passive: false });
+                
+                canvas.addEventListener('touchend', stopDrawing);
+            });
+        }
+        
+        function clearSignature(type) {
+            const canvas = document.getElementById(`${type}SignaturePad`);
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            currentData.signatures[type] = null; // Remove do estado
+            saveData();
+        }
+        
+        function saveSignature(type) {
+            const canvas = document.getElementById(`${type}SignaturePad`);
+            // Verificar se o canvas está vazio (apenas pixels brancos ou transparentes)
+            const dataUrl = canvas.toDataURL();
+            if (dataUrl === 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAADwCAYAAAAH+3U/AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAFiAAABYgAAAAy3rFSy8AAABVSURBVHja7cEBAQAAAIIg/6/p/hggAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD+m9YIAAGR2L+1AAAAAElFTkSuQmCC') {
+                 showModal("Assinatura Vazia", "Por favor, assine no campo antes de salvar.");
+                 return;
+            }
+            
+            currentData.signatures[type] = dataUrl;
+            saveData();
+            showModal("Assinatura Salva", `Assinatura do ${type === 'mechanic' ? 'mecânico' : 'consultor'} salva com sucesso!`);
+        }
+        
+        function loadSignature(type) {
+            const canvas = document.getElementById(`${type}SignaturePad`);
+            const ctx = canvas.getContext('2d');
+            
+            // Limpa o canvas antes de desenhar a imagem salva
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (!currentData.signatures[type]) return;
+
+            const img = new Image();
+            img.onload = function() {
+                // Desenha a imagem mantendo a proporção e centralizando
+                const maxW = canvas.width;
+                const maxH = canvas.height;
+                
+                const ratioW = maxW / img.width;
+                const ratioH = maxH / img.height;
+                const ratio = Math.min(ratioW, ratioH);
+                
+                const finalW = img.width * ratio;
+                const finalH = img.height * ratio;
+                
+                const x = (maxW - finalW) / 2;
+                const y = (maxH - finalH) / 2;
+                
+                ctx.drawImage(img, x, y, finalW, finalH);
+            };
+            img.src = currentData.signatures[type];
+        }
+        
+        function renderChecklistsList() {
+             // ... (restante da função renderChecklistsList igual)
+            const container = document.getElementById('checklists-list');
+            container.innerHTML = '';
+            
+            if (allChecklists.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum checklist salvo ainda.</p>';
+                return;
+            }
+            
+            allChecklists.forEach((checklist, index) => {
+                const date = new Date(checklist.createdAt).toLocaleDateString('pt-BR');
+                const plate = (checklist.info && checklist.info.vehicle && checklist.info.vehicle.plate) ? checklist.info.vehicle.plate : 'N/A';
+                const client = (checklist.info && checklist.info.client && checklist.info.client.name) ? checklist.info.client.name : 'N/A';
+                
+                container.innerHTML += `
+                    <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="font-bold">${plate} - ${client}</p>
+                                <p class="text-sm text-gray-500">${date}</p>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button onclick="loadChecklist(${index})" class="p-2 bg-blue-600 text-white rounded-full">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteChecklist(${index})" class="p-2 bg-red-600 text-white rounded-full">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            lucide.createIcons();
+        }
+        
+        function filterChecklists() {
+            // ... (restante da função filterChecklists igual)
+            const searchTerm = document.getElementById('search-plate').value.toLowerCase();
+            const items = document.querySelectorAll('#checklists-list > div');
+            
+            items.forEach(item => {
+                const plate = item.querySelector('p').textContent.toLowerCase();
+                if (plate.includes(searchTerm)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // --- HANDLERS DE DADOS ---
+
+        function updateChecklistItem(itemId, status) {
+            currentData.checklist[itemId].status = status;
+            saveData();
+            renderChecklist();
+        }
+
+        function updateChecklistItemComment(itemId, comment) {
+            currentData.checklist[itemId].comment = comment;
+            saveData();
+        }
+
+        function handlePhotoUpload(slotId, event) {
+            // ... (restante da função handlePhotoUpload igual)
+            const file = event.target.files[0];
+            if (file) {
+                 saveData(); // Salva o estado ANTES de ler o arquivo
+
+                if (file.size > 5 * 1024 * 1024) {
+                    showModal("Erro de Arquivo", "A imagem deve ter no máximo 5MB.");
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentData.photos[slotId] = e.target.result;
+                    saveData();
+                    renderPhotos();
+                    showModal("Sucesso", `Foto para "${PHOTO_SLOTS.find(s => s.id === slotId).title}" salva com sucesso!`);
+                };
+                reader.onerror = function(e) {
+                    console.error("Erro ao ler arquivo:", e);
+                    showModal("Erro", "Falha ao carregar a imagem.");
+                }
+                reader.readAsDataURL(file);
+            }
+            // Limpa o input file
+            event.target.value = '';
+        }
+        
+        function removePhoto(slotId) {
+             currentData.photos[slotId] = null;
+             saveData();
+             renderPhotos();
+             showModal("Removido", "Foto removida com sucesso!");
+        }
+
+        function saveChecklist() {
+            // ... (restante da função saveChecklist igual)
+            const obs = document.getElementById('final-observations').value;
+            currentData.finalObservations = obs;
+            
+            allChecklists.unshift({...currentData});
+            
+            try {
+                localStorage.setItem('savedChecklists', JSON.stringify(allChecklists));
+                showModal("Checklist Salvo", "O checklist foi salvo com sucesso!");
+                resetApp();
+            } catch (error) {
+                console.error("Erro ao salvar checklist:", error);
+                showModal("Erro", "Não foi possível salvar o checklist.");
+            }
+        }
+        
+        function loadChecklist(index) {
+            // ... (restante da função loadChecklist igual)
+            if (index >= 0 && index < allChecklists.length) {
+                // Cria uma cópia profunda para não modificar o salvo acidentalmente
+                currentData = JSON.parse(JSON.stringify(allChecklists[index]));
+                saveData();
+                document.getElementById('current-os-number').textContent = currentData.id.replace('CL_', 'OS'); // Atualiza OS
+                showPage('checklist');
+                showModal("Checklist Carregado", "O checklist foi carregado com sucesso!");
+            }
+        }
+        
+        function deleteChecklist(index) {
+            // ... (restante da função deleteChecklist igual)
+            if (confirm("Tem certeza que deseja excluir este checklist?")) {
+                allChecklists.splice(index, 1);
+                localStorage.setItem('savedChecklists', JSON.stringify(allChecklists));
+                renderChecklistsList();
+                showModal("Excluído", "Checklist excluído com sucesso!");
+            }
+        }
+        
+        function resetApp() {
+            // ... (restante da função resetApp igual)
+            currentData = {
+                id: generateId(),
+                info: {
+                    workshop: {},
+                    client: {},
+                    vehicle: {},
+                    professionals: {}
+                },
+                checklist: {},
+                photos: {},
+                signatures: {
+                    mechanic: null,
+                    consultant: null
+                },
+                finalObservations: "",
+                createdAt: new Date().toISOString()
+            };
+            
+            document.getElementById('current-os-number').textContent = currentData.id.replace('CL_', 'OS');
+            
+            // Limpa campos
+            document.getElementById('workshop-name').value = '';
+            document.getElementById('workshop-address').value = '';
+            document.getElementById('workshop-phone').value = '';
+            document.getElementById('client-name').value = '';
+            document.getElementById('client-phone').value = '';
+            document.getElementById('client-email').value = '';
+            document.getElementById('vehicle-plate').value = '';
+            document.getElementById('vehicle-model').value = '';
+            document.getElementById('vehicle-year').value = '';
+            document.getElementById('vehicle-color').value = '';
+            document.getElementById('mechanic-name').value = '';
+            document.getElementById('consultant-name').value = '';
+            document.getElementById('final-observations').value = '';
+            
+            renderChecklist();
+            showPage('info');
+        }
+
+        function clearFinalObservations() {
+            // ... (restante da função clearFinalObservations igual)
+            if (confirm("Tem certeza que deseja limpar todas as observações?")) {
+                document.getElementById('final-observations').value = '';
+                currentData.finalObservations = '';
+                saveData();
+                showModal("Observações Limpas", "Todas as observações foram removidas.");
+            }
+        }
+
+        // --- RECONHECIMENTO DE VOZ (igual) ---
+        // (mantida a estrutura)
+        function toggleSpeechRecognition(targetId) {
+            if (isRecording) {
+                stopSpeechRecognition();
+                return;
+            }
+
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                showModal("Navegador Não Suportado", 
+                    "Seu navegador não suporta reconhecimento de voz. " +
+                    "Tente usar Chrome, Edge ou Safari.");
+                return;
+            }
+
+            if (!microphonePermissionRequested) {
+                currentSpeechTextarea = targetId;
+                showPermissionModal();
+                return;
+            }
+
+            startSpeechRecognition(targetId);
+        }
+
+        function requestMicrophonePermission() {
+            closePermissionModal();
+            microphonePermissionRequested = true;
+            
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then(function(stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    startSpeechRecognition(currentSpeechTextarea);
+                })
+                .catch(function(error) {
+                    console.error("Erro ao acessar microfone:", error);
+                    showModal("Permissão Negada", 
+                        "Não foi possível acessar o microfone. " +
+                        "Verifique as permissões do seu navegador e tente novamente.");
+                });
+        }
+
+        function startSpeechRecognition(targetId) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            recognition.lang = 'pt-BR';
+
+            currentSpeechTextarea = targetId;
+
+            recognition.onstart = function() {
+                isRecording = true;
+                updateVoiceButton(targetId, true);
+            };
+
+            recognition.onresult = function(event) {
+                let finalTranscript = '';
+                let interimTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                // Texto acumulativo - adiciona ao texto existente
+                if (currentSpeechTextarea === 'final-observations') {
+                    const textarea = document.getElementById('final-observations');
+                    const currentText = textarea.value;
+                    textarea.value = currentText + (finalTranscript || interimTranscript);
+                    currentData.finalObservations = textarea.value;
+                } else {
+                    const textarea = document.querySelector(`textarea[oninput="updateChecklistItemComment('${currentSpeechTextarea}', this.value)"]`);
+                    if (textarea) {
+                        const currentText = textarea.value;
+                        textarea.value = currentText + (finalTranscript || interimTranscript);
+                        updateChecklistItemComment(currentSpeechTextarea, textarea.value);
+                    }
+                }
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Erro no reconhecimento de voz:', event.error);
+                stopSpeechRecognition();
+            };
+
+            recognition.onend = function() {
+                stopSpeechRecognition();
+            };
+
+            try {
+                recognition.start();
+            } catch (error) {
+                console.error("Erro ao iniciar reconhecimento:", error);
+                stopSpeechRecognition();
+            }
+        }
+
+        function stopSpeechRecognition() {
+            if (recognition) {
+                try {
+                    recognition.stop();
+                } catch (error) {
+                    console.error("Erro ao parar reconhecimento:", error);
+                }
+            }
+            isRecording = false;
+            updateVoiceButton(currentSpeechTextarea, false);
+        }
+
+        function updateVoiceButton(targetId, recording) {
+            // Remove o indicador de todos os botões primeiro
+            document.querySelectorAll('.voice-btn').forEach(btn => {
+                btn.classList.remove('recording-indicator', 'bg-red-600');
+                btn.innerHTML = '<i data-lucide="mic" class="w-4 h-4"></i>';
+            });
+
+            // Aplica apenas ao botão específico que está gravando
+            if (recording) {
+                const button = targetId === 'final-observations' 
+                    ? document.getElementById('final-voice-btn')
+                    : document.getElementById(`voice-btn-${targetId}`);
+                
+                if (button) {
+                    button.classList.add('recording-indicator', 'bg-red-600');
+                    button.innerHTML = '<i data-lucide="square" class="w-4 h-4"></i>';
+                }
+            }
+            
+            lucide.createIcons();
+        }
+
+        // --- GERAÇÃO DE PDF CORRIGIDA PARA ASPECT RATIO ---
+        
+        async function generatePDF() {
+            showModal("Gerando PDF", "Aguarde enquanto preparamos o documento. Isso pode levar alguns segundos devido às imagens de alta resolução...");
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                let yPosition = 15;
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                const margin = 15;
+                const contentWidth = pageWidth - (2 * margin);
+                const maxPageY = pageHeight - margin;
+                const maxImagePdfWidth = 80; // Largura máxima para as imagens do checklist no PDF (80mm)
+
+
+                // --- CABEÇALHO --- (Igual)
+                pdf.setFontSize(16);
+                pdf.setTextColor(30, 64, 175);
+                pdf.text('RELATÓRIO DE INSPEÇÃO VEICULAR', pageWidth / 2, yPosition, { align: 'center' });
+                yPosition += 8;
+
+                pdf.setFontSize(10);
+                pdf.setTextColor(75, 85, 99);
+                pdf.text(`Data: ${new Date().toLocaleDateString('pt-BR')} | OS: ${document.getElementById('current-os-number').textContent}`, pageWidth / 2, yPosition, { align: 'center' });
+                yPosition += 15;
+
+                // --- INFORMAÇÕES GERAIS --- (Igual)
+                // ... (código de informações gerais)
+
+                pdf.setFontSize(12);
+                pdf.setTextColor(31, 41, 55);
+                pdf.text('INFORMAÇÕES GERAIS', margin, yPosition);
+                yPosition += 6;
+                pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+                yPosition += 10;
+
+                pdf.setFontSize(10);
+                pdf.setTextColor(0, 0, 0);
+                
+                const workshopName = (currentData.info.workshop && currentData.info.workshop.name) ? currentData.info.workshop.name : 'N/A';
+                const workshopAddress = (currentData.info.workshop && currentData.info.workshop.address) ? currentData.info.workshop.address : 'N/A';
+                const workshopPhone = (currentData.info.workshop && currentData.info.workshop.phone) ? currentData.info.workshop.phone : 'N/A';
+                
+                pdf.setFont(undefined, 'bold');
+                pdf.text('OFICINA:', margin, yPosition);
+                pdf.setFont(undefined, 'normal');
+                pdf.text(workshopName, margin + 20, yPosition);
+                yPosition += 5;
+                pdf.text(workshopAddress, margin + 20, yPosition);
+                yPosition += 5;
+                pdf.text(workshopPhone, margin + 20, yPosition);
+                yPosition += 10;
+
+                const clientName = (currentData.info.client && currentData.info.client.name) ? currentData.info.client.name : 'N/A';
+                const clientPhone = (currentData.info.client && currentData.info.client.phone) ? currentData.info.client.phone : 'N/A';
+                const clientEmail = (currentData.info.client && currentData.info.client.email) ? currentData.info.client.email : 'N/A';
+
+                pdf.setFont(undefined, 'bold');
+                pdf.text('CLIENTE:', margin, yPosition);
+                pdf.setFont(undefined, 'normal');
+                pdf.text(clientName, margin + 20, yPosition);
+                yPosition += 5;
+                pdf.text(clientPhone, margin + 20, yPosition);
+                yPosition += 5;
+                pdf.text(clientEmail, margin + 20, yPosition);
+                yPosition += 10;
+
+                const vehiclePlate = (currentData.info.vehicle && currentData.info.vehicle.plate) ? currentData.info.vehicle.plate : 'N/A';
+                const vehicleModel = (currentData.info.vehicle && currentData.info.vehicle.model) ? currentData.info.vehicle.model : 'N/A';
+                const vehicleYear = (currentData.info.vehicle && currentData.info.vehicle.year) ? currentData.info.vehicle.year : 'N/A';
+                const vehicleColor = (currentData.info.vehicle && currentData.info.vehicle.color) ? currentData.info.vehicle.color : 'N/A';
+
+                pdf.setFont(undefined, 'bold');
+                pdf.text('VEÍCULO:', margin, yPosition);
+                pdf.setFont(undefined, 'normal');
+                pdf.text(`Placa: ${vehiclePlate}`, margin + 20, yPosition);
+                yPosition += 5;
+                pdf.text(`Modelo: ${vehicleModel}`, margin + 20, yPosition);
+                yPosition += 5;
+                pdf.text(`Ano: ${vehicleYear} | Cor: ${vehicleColor}`, margin + 20, yPosition);
+                yPosition += 10;
+
+                const mechanicName = (currentData.info.professionals && currentData.info.professionals.mechanic) ? currentData.info.professionals.mechanic : 'N/A';
+                const consultantName = (currentData.info.professionals && currentData.info.professionals.consultant) ? currentData.info.professionals.consultant : 'N/A';
+
+                pdf.setFont(undefined, 'bold');
+                pdf.text('PROFISSIONAIS:', margin, yPosition);
+                pdf.setFont(undefined, 'normal');
+                pdf.text(`Mecânico: ${mechanicName}`, margin + 20, yPosition);
+                yPosition += 5;
+                pdf.text(`Consultor: ${consultantName}`, margin + 20, yPosition);
+                yPosition += 15;
+
+
+                // --- CHECKLIST TÉCNICO ---
+                if (yPosition > maxPageY - 50) { 
+                    pdf.addPage();
+                    yPosition = 15;
+                }
+
+                pdf.setFontSize(12);
+                pdf.setTextColor(31, 41, 55);
+                pdf.text('CHECKLIST TÉCNICO', margin, yPosition);
+                yPosition += 6;
+                pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+                yPosition += 10;
+
+                pdf.setFontSize(9);
+                const sortedChecklist = [...CHECKLIST_STRUCTURE].sort((a, b) => a.priority - b.priority);
+                
+                let currentGroup = '';
+                for (const item of sortedChecklist) {
+                    const data = currentData.checklist[item.id] || { status: 'Não Avaliado', comment: '', images: [] };
+                    
+                    if (yPosition > maxPageY - 30) { 
+                        pdf.addPage();
+                        yPosition = 15;
+                    }
+                    
+                    if (item.group && item.group !== currentGroup) {
+                        pdf.setFontSize(10);
+                        pdf.setTextColor(59, 130, 246);
+                        pdf.text(item.group.toUpperCase(), margin, yPosition);
+                        yPosition += 6;
+                        currentGroup = item.group;
+                        pdf.setFontSize(9);
+                    }
+                    
+                    pdf.setTextColor(0, 0, 0);
+                    
+                    // Item e status
+                    const status = data.status || 'Não Avaliado';
+                    let statusColor = [156, 163, 175]; // Cinza
+                    if (status === 'Conforme') statusColor = [16, 185, 129]; // Verde
+                    else if (status === 'Atenção') statusColor = [245, 158, 11]; // Amarelo
+                    else if (status === 'Não-Conf') statusColor = [239, 68, 68]; // Vermelho
+                    
+                    pdf.setFont(undefined, 'bold');
+                    pdf.text(`• ${item.title}:`, margin, yPosition);
+                    pdf.setTextColor(...statusColor);
+                    pdf.text(status, margin + 50, yPosition);
+                    pdf.setTextColor(0, 0, 0);
+                    pdf.setFont(undefined, 'normal');
+                    yPosition += 4;
+                    
+                    // Observação
+                    if (data.comment) {
+                        const commentLines = pdf.splitTextToSize(`   Obs: ${data.comment}`, contentWidth - 10);
+                        commentLines.forEach(line => {
+                            if (yPosition > maxPageY - 5) {
+                                pdf.addPage();
+                                yPosition = 15;
+                            }
+                            pdf.text(line, margin + 5, yPosition);
+                            yPosition += 4;
+                        });
+                    }
+                    
+                    yPosition += 3;
+                    
+                    // CORREÇÃO: ADIÇÃO DE IMAGENS MANTENDO O ASPECT RATIO
+                    if (data.images && data.images.length > 0) {
+                        
+                        pdf.setFontSize(8);
+                        pdf.setTextColor(59, 130, 246);
+                        pdf.text(`- Imagens anexadas para ${item.title} -`, margin, yPosition);
+                        yPosition += 5;
+                        pdf.setTextColor(0, 0, 0);
+                        pdf.setFontSize(9);
+                        
+                        for (const imgData of data.images) {
+                            
+                            if (yPosition + 5 > maxPageY) { // Verifica espaço antes de carregar a imagem
+                                pdf.addPage();
+                                yPosition = 15;
+                            }
+
+                            const tempImg = new Image();
+                            tempImg.src = imgData;
+                            await new Promise((resolve) => { tempImg.onload = resolve; });
+                            
+                            const imgWidth = tempImg.width || 4;
+                            const imgHeight = tempImg.height || 3;
+                            
+                            // 1. Determina a largura que a imagem deve ter no PDF (largura máxima de 80mm)
+                            let finalPdfWidth = Math.min(contentWidth, maxImagePdfWidth); 
+                            
+                            // 2. Calcula a altura proporcional
+                            const ratio = imgHeight / imgWidth;
+                            let finalPdfHeight = finalPdfWidth * ratio; 
+                            
+                            // 3. Verifica se a imagem caberá na página com esta altura
+                            if (yPosition + finalPdfHeight + 5 > maxPageY) {
+                                pdf.addPage();
+                                yPosition = 15;
+                            }
+                            
+                            try {
+                                // Adiciona a imagem, centralizando-a horizontalmente
+                                const xCenter = margin + (contentWidth - finalPdfWidth) / 2;
+                                pdf.addImage(imgData, 'JPEG', xCenter, yPosition, finalPdfWidth, finalPdfHeight);
+                                yPosition += finalPdfHeight + 3; // Espaço após a imagem
+                            } catch (error) {
+                                console.error(`Erro ao adicionar imagem de ${item.title}:`, error);
+                                pdf.setTextColor(255, 0, 0);
+                                pdf.text('[IMAGEM NÃO PODE SER CARREGADA]', margin, yPosition + 5);
+                                pdf.setTextColor(0, 0, 0);
+                                yPosition += 8;
+                            }
+                        }
+                    }
+                    
+                    yPosition += 5;
+                }
+
+                yPosition += 5;
+
+                // --- OBSERVAÇÕES FINAIS --- (Igual)
+                if (yPosition > maxPageY - 50) {
+                    pdf.addPage();
+                    yPosition = 15;
+                }
+
+                pdf.setFontSize(12);
+                pdf.setTextColor(31, 41, 55);
+                pdf.text('OBSERVAÇÕES E CONCLUSÕES', margin, yPosition);
+                yPosition += 6;
+                pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+                yPosition += 10;
+
+                pdf.setFontSize(10);
+                pdf.setTextColor(0, 0, 0);
+                const observations = currentData.finalObservations || 'Nenhuma observação final registrada.';
+                const observationLines = pdf.splitTextToSize(observations, contentWidth);
+                observationLines.forEach(line => {
+                    if (yPosition > maxPageY - 5) {
+                        pdf.addPage();
+                        yPosition = 15;
+                    }
+                    pdf.text(line, margin, yPosition);
+                    yPosition += 5;
+                });
+
+                yPosition += 10;
+
+                // --- ASSINATURAS CORRIGIDAS PARA ASPECT RATIO ---
+                if (yPosition > maxPageY - 50) {
+                    pdf.addPage();
+                    yPosition = 15;
+                }
+
+                pdf.setFontSize(12);
+                pdf.setTextColor(31, 41, 55);
+                pdf.text('ASSINATURAS', margin, yPosition);
+                yPosition += 6;
+                pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+                yPosition += 15;
+
+                pdf.setFontSize(10);
+                const signatureBlockWidth = contentWidth / 2 - 5; // Largura para cada bloco de assinatura
+                const signatureMaxHeight = 30; // Altura máxima para a imagem da assinatura
+                
+                const processSignature = async (sigData, name, xOffset, lineXStart, lineXEnd) => {
+                    if (!sigData) return;
+                    
+                    const sigImg = new Image();
+                    sigImg.src = sigData;
+                    await new Promise((resolve) => { sigImg.onload = resolve; });
+
+                    const sigImgWidth = sigImg.width || 400;
+                    const sigImgHeight = sigImg.height || 200;
+                    
+                    // Calcula a proporção para caber na área máxima (sigBlockWidth x signatureMaxHeight)
+                    const ratio = Math.min(signatureBlockWidth / sigImgWidth, signatureMaxHeight / sigImgHeight);
+
+                    const finalSigWidth = sigImgWidth * ratio;
+                    const finalSigHeight = sigImgHeight * ratio;
+
+                    // Centraliza a imagem no bloco
+                    const xSig = xOffset + (signatureBlockWidth - finalSigWidth) / 2;
+                    
+                    pdf.addImage(sigImg, 'PNG', xSig, yPosition, finalSigWidth, finalSigHeight);
+
+                    // Desenha a linha e o nome
+                    pdf.line(lineXStart, yPosition + signatureMaxHeight + 5, lineXEnd, yPosition + signatureMaxHeight + 5);
+                    pdf.text(`${name}:`, xOffset, yPosition + signatureMaxHeight + 10);
+                    // Adiciona o nome do profissional (apenas se existir no info)
+                    const professionalName = name === 'Mecânico' ? mechanicName : consultantName;
+                    pdf.text(professionalName, xOffset + 25, yPosition + signatureMaxHeight + 10);
+                };
+
+                // Assinatura do Mecânico
+                await processSignature(
+                    currentData.signatures.mechanic, 
+                    'Mecânico', 
+                    margin, 
+                    margin, 
+                    pageWidth / 2 - 5
+                );
+
+                // Assinatura do Consultor
+                await processSignature(
+                    currentData.signatures.consultant, 
+                    'Consultor', 
+                    pageWidth / 2 + 5, 
+                    pageWidth / 2 + 5, 
+                    pageWidth - margin
+                );
+
+                yPosition += signatureMaxHeight + 15; // Espaço após as assinaturas
+
+                // Salva o PDF
+                const plate = vehiclePlate !== 'N/A' ? vehiclePlate : 'NOPLATE';
+                pdf.save(`Relatorio_Checklist_${plate}.pdf`);
+
+                closeModal();
+                showModal("PDF Gerado!", "O relatório foi gerado com sucesso com imagens e assinaturas na proporção correta!");
+
+            } catch (error) {
+                console.error("Erro ao gerar PDF:", error);
+                closeModal();
+                showModal("Erro de PDF", "Ocorreu um erro ao gerar o PDF. Verifique o console para detalhes.");
+            }
+        }
+        
+        // --- INICIALIZAÇÃO ---
+
+        window.onload = function() {
+            lucide.createIcons();
+            loadData();
+            showPage('info');
+        };
+
+    </script>
+</body>
+</html>
+
